@@ -843,14 +843,20 @@
       <div class="section-label" id="tPickBranchLbl">1. ब्रांच चुनें</div>
       <div class="branch-grid" id="branchGrid"></div>
 
-      <div class="section-label" id="tPickYearLbl">2. ईयर (Year) चुनें</div>
-      <div class="chip-row" id="yearGrid"></div>
+      <div id="yearWrap" style="display:none;">
+        <div class="section-label" id="tPickYearLbl">2. ईयर (Year) चुनें</div>
+        <div class="chip-row" id="yearGrid"></div>
+      </div>
 
-      <div class="section-label" id="tPickSemLbl">3. सेमेस्टर (Semester) चुनें</div>
-      <div class="chip-row" id="semGrid"></div>
+      <div id="semWrap" style="display:none;">
+        <div class="section-label" id="tPickSemLbl">3. सेमेस्टर (Semester) चुनें</div>
+        <div class="chip-row" id="semGrid"></div>
+      </div>
 
-      <div class="section-label" id="tPickSubLbl">4. सब्जेक्ट (Subject) चुनें</div>
-      <div class="chip-row" id="subjectGrid"></div>
+      <div id="subWrap" style="display:none;">
+        <div class="section-label" id="tPickSubLbl">4. सब्जेक्ट (Subject) चुनें</div>
+        <div class="chip-row" id="subjectGrid"></div>
+      </div>
 
 
       <div class="section-label" id="tPickModeLbl">5. गेम मोड चुनें</div>
@@ -22495,6 +22501,9 @@ Stack: LIFO नियम पर काम करने वाला डेटा
   let selBranch = 'ALL';
   let selYear = 'ALL';
   let selSem = 'ALL';
+  let branchChosen = false;
+  let yearChosen = false;
+  let semChosen = false;
   let selMode = 'bot';
   let timerId = null;
   let botTimerId = null;
@@ -22567,7 +22576,7 @@ Stack: LIFO नियम पर काम करने वाला डेटा
   function renderPickers() {
     const bg = $('branchGrid');
     bg.innerHTML = BRANCHES.map(b => `
-      <button type="button" class="pick-card ${selBranch === b.id ? 'selected' : ''}" data-branch="${b.id}">
+      <button type="button" class="pick-card ${branchChosen && selBranch === b.id ? 'selected' : ''}" data-branch="${b.id}">
         <div class="pick-icon">${b.icon}</div>
         <div class="pick-title">${b[lang]}</div>
         <div class="pick-desc">${lang === 'hi' ? b.dHi : b.dEn}</div>
@@ -22577,6 +22586,12 @@ Stack: LIFO नियम पर काम करने वाला डेटा
       btn.addEventListener('click', () => {
         sfx.click();
         selBranch = btn.dataset.branch;
+        branchChosen = true;
+        yearChosen = false;
+        semChosen = false;
+        selYear = 'ALL';
+        selSem = 'ALL';
+        selSub = 'ALL';
         renderPickers();
       });
     });
@@ -22605,11 +22620,15 @@ Stack: LIFO नियम पर काम करने वाला डेटा
       { id: '2', hi: '2nd Year (द्वितीय वर्ष)', en: '2nd Year' },
       { id: '3', hi: '3rd Year (तृतीय वर्ष)', en: '3rd Year' }
     ];
-    yg.innerHTML = years.map(y => `<button type="button" class="filter-chip ${selYear === y.id ? 'selected' : ''}" data-year="${y.id}">${y[lang]}</button>`).join('');
+    yg.innerHTML = years.map(y => `<button type="button" class="filter-chip ${yearChosen && selYear === y.id ? 'selected' : ''}" data-year="${y.id}">${y[lang]}</button>`).join('');
     yg.querySelectorAll('[data-year]').forEach(btn => {
       btn.addEventListener('click', () => {
         sfx.click();
         selYear = btn.dataset.year;
+        yearChosen = true;
+        semChosen = false;
+        selSem = 'ALL';
+        selSub = 'ALL';
         const allowed = validSemsForYear(selYear);
         if (selSem !== 'ALL' && !allowed.includes(selSem)) selSem = 'ALL';
         renderPickers();
@@ -22620,11 +22639,13 @@ Stack: LIFO नियम पर काम करने वाला डेटा
     const sems = [{ id: 'ALL', hi: 'सभी सेमेस्टर (All)', en: 'All Semesters' }].concat(
       validSemsForYear(selYear).map(s => ({ id: s, hi: `Sem ${s}`, en: `Sem ${s}` }))
     );
-    sg.innerHTML = sems.map(s => `<button type="button" class="filter-chip ${selSem === s.id ? 'selected' : ''}" data-sem="${s.id}">${s[lang]}</button>`).join('');
+    sg.innerHTML = sems.map(s => `<button type="button" class="filter-chip ${semChosen && selSem === s.id ? 'selected' : ''}" data-sem="${s.id}">${s[lang]}</button>`).join('');
     sg.querySelectorAll('[data-sem]').forEach(btn => {
       btn.addEventListener('click', () => {
         sfx.click();
         selSem = btn.dataset.sem;
+        semChosen = true;
+        selSub = 'ALL';
         renderPickers();
       });
     });
@@ -22640,6 +22661,10 @@ Stack: LIFO नियम पर काम करने वाला डेटा
     });
     const subNames = Object.keys(subCounts).sort();
     if (selSub !== 'ALL' && !subCounts[selSub]) selSub = 'ALL';
+    if ($('yearWrap')) $('yearWrap').style.display = branchChosen ? 'block' : 'none';
+    if ($('semWrap')) $('semWrap').style.display = (branchChosen && yearChosen) ? 'block' : 'none';
+    if ($('subWrap')) $('subWrap').style.display = (branchChosen && selBranch !== 'ALL' && yearChosen && semChosen) ? 'block' : 'none';
+
     const subG = $('subjectGrid');
     if (subG) {
       subG.innerHTML = [`<button type="button" class="filter-chip ${selSub === 'ALL' ? 'selected' : ''}" data-sub="ALL">${lang === 'hi' ? 'सभी सब्जेक्ट' : 'All Subjects'} (${basePoolForSubs.length})</button>`]
